@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ifarm-datashare
+  labels:
+    app.kubernetes.io/name: ifarm-datashare
+spec:
+  # Exactly one: state is on the volume, and Recreate makes sure two pods never share it.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ifarm-datashare
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ifarm-datashare
+      annotations:
+        # Bump when config.yaml changes so the pod restarts with the new config.
+        ifarm-datashare/config-revision: "4"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000          # makes the volume writable for the consumer
+      # On SIGTERM the consumer finishes the message in hand before exiting; cutting it off midway
+      # can leave a half-saved intake that is submitted again on restart. Worst case for one message
+      # with registry_api timeout_seconds 20 and retry_attempts 3: token + farmer lookup + 3 section
+      # saves + finalize, about 4 minutes. Raise this if you raise those settings.
+      terminationGracePeriodSeconds: 300
+      containers:
+        - name: consumer
+          image: ifarm-datashare
+          args: ["consume"]
+          env:
+            - name: IFARM_DATASHARE_CONFIG
+              value: /etc/ifarm-datashare/config.yaml
+            # false = submit to the registry. true (the code default) only writes files and never submits.
+            - name: IFARM_REQUIRE_APPROVAL
+              value: "false"
+            - name: IFARM_DATASHARE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: ifarm-datashare-secrets, key: IFARM_DATASHARE_PASSWORD}
+            - name: IFARM_PARTNER_SIGNING_KEY
+              valueFrom:
+                secretKeyRef: {name: ifarm-datashare-secrets, key: IFARM_PARTNER_SIGNING_KEY}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/ifarm-datashare/config.yaml
+              subPath: config.yaml
+              readOnly: true
+            - name: kafka-ca
+              mountPath: /etc/ifarm-datashare/cert
+              readOnly: true
+            - name: data
+              mountPath: /data
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+      volumes:
+        - name: config
+          configMap:
+            name: ifarm-datashare-config
+        - name: kafka-ca
+          secret:
+            secretName: ifarm-datashare-kafka-ca
+            optional: true   # only needed for a private CA
+        - name: data
+          persistentVolumeClaim:
+            claimName: ifarm-datashare-data

@@ -1,0 +1,14 @@
+# Stored events, held events, failed messages, the record of sent activities and the audit log.
+# Losing this volume loses every held event, and the record that stops an activity being sent twice.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ifarm-datashare-data
+  labels:
+    app.kubernetes.io/name: ifarm-datashare
+spec:
+  accessModes: ["ReadWriteOnce"]
+  # storageClassName: <class>   # leave unset to use the cluster default
+  resources:
+    requests:
+      storage: 5Gi

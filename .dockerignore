@@ -1,0 +1,13 @@
+# The image copies only pyproject.toml and src/; keep secrets and runtime state out of the build context.
+.git
+.env
+config.yaml
+config.local.yaml
+cert/
+data/
+client.properties
+**/__pycache__
+**/*.egg-info
+.venv/
+venv/
+ifarmvenv/

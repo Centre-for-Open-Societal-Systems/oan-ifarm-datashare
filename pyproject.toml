@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ifarm-datashare"
+version = "0.1.0"
+description = "Receive, log, and store iFarm Crop Sown Registry datashare Kafka messages"
+requires-python = ">=3.11"
+dependencies = [
+  "PyYAML>=6.0",
+  "PyJWT[crypto]>=2.8",
+]
+
+[project.optional-dependencies]
+kafka = ["confluent-kafka>=2.3.0"]
+dev = ["pytest>=8.0"]
+# Full local install: pip install -e ".[dev,kafka]"
+
+[project.scripts]
+ifarm-datashare = "ifarm_datashare.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

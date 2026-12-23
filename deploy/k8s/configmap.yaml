@@ -1,0 +1,102 @@
+# The consumer's config.yaml. No secrets here: the Kafka password and the partner signing
+# key come from the ifarm-datashare-secrets Secret as environment variables.
+# Fill in every <...> value. After changing it, bump config-revision in deployment.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ifarm-datashare-config
+  labels:
+    app.kubernetes.io/name: ifarm-datashare
+data:
+  config.yaml: |
+    kafka:
+      # Staging broker below.
+      bootstrap_servers: "ifarm-staging-datashare.ati.gov.et:9094"
+      security_protocol: "SASL_SSL"
+      sasl_mechanism: "SCRAM-SHA-512"
+      username: "partner-crpswnreg"
+      topic: "datashare.crpswnreg.farm-management.v1"
+      group_id: "datashare.crpswnreg.intakes"
+      # earliest = the first start processes the topic's whole history; latest = only new events.
+      auto_offset_reset: "earliest"
+
+    store:
+      directory: "/data/events"
+
+    processing:
+      approval_directory: "/data/approval_queue"
+      direct_directory: "/data/direct_applied"
+      failed_directory: "/data/failed"
+      audit_directory: "/data/audit"
+      records_directory: "/data/records"
+      review_directory: "/data/review"
+
+    registry_api:
+      enabled: true
+      # iFarm is one partner: each completed activity is sent once to the Partner API. partner is the only route.
+      route: partner
+      partner:
+        base_url: "<partner-api-base-url>"
+        # The partner in Partner Management (PARTNER_<SENDER_ID>) and the ID of its public key there.
+        # The private key is IFARM_PARTNER_SIGNING_KEY. The same partner as the registry connector,
+        # so Crop Sown sees a message this backup resends as a repeat.
+        sender_id: "Crop_sown_partner_internal"
+        key_id: ""
+        # The moments at which an activity is complete enough to send.
+        send_when: {planning: [planned], cultivation: [completed], sowing: [completed], harvesting: [completed]}
+      timeout_seconds: 20
+      kebele_codes: /usr/share/ifarm-datashare/kebele_codes.csv
+      value_maps:
+        commodity: &crops {Adzuki bean: CROP_ADZUKI_BEAN, African marigold: CROP_AFRICAN_MARIGOLD, Alfalfa: CROP_ALFALFA, Amaranth: CROP_AMARANTH,
+            Anchote: CROP_ANCHOTE, Andropogon: CROP_ANDROPOGON, Avocado: avocado, Banana: banana, Basil: CROP_BASIL,
+            Black Pepper: black_pepper, Black cumin: CROP_BLACK_CUMIN, Brachiaria: CROP_BRACHIARIA, Bread wheat: CROP_BREAD_WHEAT,
+            Broccoli: CROP_BROCCOLI, Buckwheat: CROP_BUCKWHEAT, Cabbage: cabbage, Cacao: CROP_CACAO, Camelina: CROP_CAMELINA,
+            Cardamom: cardamom, Carrot: carrot, Cassava: cassava, Castor: CROP_CASTOR, Cauliflower: CROP_CAULIFLOWER,
+            Chamomile: CROP_CHAMOMILE, Chickpea: chickpea, Citronella grass: CROP_CITRONELLA_GRASS, Coffee: coffee,
+            Common bean: CROP_COMMON_BEAN, Coriander: CROP_CORIANDER, Cotton: CROP_COTTON, Cow pea: CROP_COW_PEA_FORAGE,
+            Cowpea: CROP_COWPEA, Cucumber: CROP_CUCUMBER, Cumin: cumin, Date palm: CROP_DATE_PALM, Dekoko: CROP_DEKOKO,
+            Desho grass: CROP_DESHO_GRASS, Dolicos lablab: CROP_DOLICOS_LABLAB, Durum wheat: CROP_DURUM_WHEAT,
+            Eggplant: CROP_EGGPLANT, Elephant grass: CROP_ELEPHANT_GRASS, Emmer wheat: CROP_EMMER_WHEAT, Enset: enset,
+            Ethiopian mustard: CROP_ETHIOPIAN_MUSTARD, Faba Bean: faba_bean, Fenugreek: fenugreek, Field Pea: field_pea,
+            Fig: CROP_FIG, Fine bush bean: CROP_FINE_BUSH_BEAN, Finger Millet: finger_millet, Food Barley: food_barley,
+            Food oat: CROP_FOOD_OAT, Forage Soyabean: CROP_FORAGE_SOYABEAN, Foxtail millet: CROP_FOXTAIL_MILLET,
+            Garlic: garlic, Geranium: CROP_GERANIUM, Ginger: ginger, Grass pea: CROP_GRASS_PEA, Green courgette: CROP_GREEN_COURGETTE,
+            Groundnut: CROP_GROUNDNUT, Haricot Bean: haricot_bean, Hibiscus: CROP_HIBISCUS, Japanese mint: CROP_JAPANESE_MINT,
+            Kenaf: CROP_KENAF, Korerima: korerima, Lavender: CROP_LAVENDER, Lemon verbena: CROP_LEMON_VERBENA,
+            Lemon-scented eucalyptus: CROP_LEMON_SCENTED_EUCALYPTUS, Lemongrass: CROP_LEMONGRASS, Lentil: lentil,
+            Lettuce: CROP_LETTUCE, Lima bean: CROP_LIMA_BEAN, Linseed: CROP_LINSEED, Local forage legume: CROP_LOCAL_FORAGE_LEGUME,
+            Lupin: CROP_LUPIN, Maize: maize, Maize (Corn): maize, Malt Barley: malt_barley, Mango: mango, Marjoram / oregano: CROP_MARJORAM_OREGANO,
+            Millet: CROP_MILLET, Mulberry: CROP_MULBERRY, Mung bean: CROP_MUNG_BEAN, Muskmelon: CROP_MUSKMELON,
+            Napier grass: CROP_NAPIER_GRASS, Nug: nug, Oat: CROP_OAT, Okra: CROP_OKRA, Onion: onion, Other: CROP_OTHER,
+            Pak choi: CROP_PAK_CHOI, Palmarosa: CROP_PALMAROSA, Panicum: CROP_PANICUM, Panicum maximum: CROP_PANICUM_MAXIMUM,
+            Papaya: papaya, Peach: CROP_PEACH, Pearl millet: CROP_PEARL_MILLET, Pennisetum polystachion: CROP_PENNISETUM_POLYSTACHION,
+            Pennisetum sphacelatum: CROP_PENNISETUM_SPHACELATUM, Pepper: pepper, Peppermint: CROP_PEPPERMINT,
+            Perennial grass: CROP_PERENNIAL_GRASS, Phalaries: CROP_PHALARIES, Pigeon pea: CROP_PIGEON_PEA, Pineapple: pineapple,
+            Potato: potato, Pyrethrum: CROP_PYRETHRUM, Quinoa: CROP_QUINOA, Rapeseed: CROP_RAPESEED, Red beet: CROP_RED_BEET,
+            Rhode: CROP_RHODE, Rice: rice, Rose: CROP_ROSE, Rosemary: CROP_ROSEMARY, Safflower: CROP_SAFFLOWER,
+            Sage: CROP_SAGE, Sesame: sesame, Sesbania: CROP_SESBANIA, Shallot: shallot, Snap bean: CROP_SNAP_BEAN,
+            Snap pea: CROP_SNAP_PEA, Snow pea: CROP_SNOW_PEA, Sorghum: sorghum, Sorghum forage: CROP_SORGHUM_FORAGE,
+            Soybean: soybean, Spanish mint: CROP_SPANISH_MINT, Spearmint: CROP_SPEARMINT, Stevia: CROP_STEVIA,
+            Sugarcane: CROP_SUGARCANE, Summarsquash: CROP_SUMMARSQUASH, Summer squash: CROP_SUMMER_SQUASH, Sunflower: sunflower,
+            Sweet Potato: sweet_potato, Sweet annie: CROP_SWEET_ANNIE, Sweet corn: CROP_SWEET_CORN, Taro: taro,
+            Tea: tea, Tef: teff, Teff: teff, Tobacco: CROP_TOBACCO, Tomato: tomato, Tree lucerne: CROP_TREE_LUCERNE,
+            Trifolium: CROP_TRIFOLIUM, Triticale: CROP_TRITICALE, Turmeric: turmeric, Vanilla: CROP_VANILLA,
+            Vernonia: CROP_VERNONIA, Vetch: CROP_VETCH, Watermelon: CROP_WATERMELON, Wheat: wheat, White cumin: CROP_WHITE_CUMIN,
+            Wine grape: CROP_WINE_GRAPE, Yam: yam, Yellow courgette: CROP_YELLOW_COURGETTE, Ziziphus: CROP_ZIZIPHUS}
+        primary_commodity: *crops
+        secondary_commodity: *crops
+        season: &seasons {Belg: SEASON_BELG, Belg (short rains): SEASON_BELG, Irrigation: SEASON_IRRIGATION, Irrigation (dry season): SEASON_IRRIGATION,
+            Meher: SEASON_MEHER, Meher (main rains): SEASON_MEHER}
+        cluster_season: *seasons
+        production_season: *seasons
+        fertilizer_type: &fertilizers {Agricultural lime: FERT_LIME, Bio-rhizobium: FERT_BIO_RHIZO, Compost: FERT_COMPOST, DAP: FERT_DAP,
+            DAP (diammonium phosphate): FERT_DAP, Manure: FERT_MANURE, NPS: FERT_NPS, 'NPS (nitrogen, phosphorus and sulphur)': FERT_NPS,
+            NPSB: FERT_NPSB, 'NPSB (nitrogen, phosphorus, sulphur and boron)': FERT_NPSB, NPSZnB: FERT_NPSZNB,
+            'NPSZnB (nitrogen, phosphorus, sulphur, zinc and boron)': FERT_NPSZNB, Urea: FERT_UREA, Zinc and boron micronutrients: FERT_ZINC_BORON}
+        actual_fertilizer_type: *fertilizers
+        water_source: {rainfed: rainfall}
+        ownership_type: {crop_sharing: crop_share, rented: tenant}
+        # iFarm sends the FPC's approval status. Only an approved FPC counts as a cluster.
+        cluster_status: {approved: CLUSTERED}
+    logging:
+      level: "INFO"

@@ -1,0 +1,74 @@
+# OPTIONAL: apply held events and set-aside messages again every 30 minutes
+# (for example after Crop Sown was unreachable). Enable it in kustomization.yaml.
+#
+# The data volume is ReadWriteOnce, so the job is pinned to the node the consumer runs on.
+# Without the CronJob, run it by hand:
+#   kubectl -n crop exec deploy/ifarm-datashare -- ifarm-datashare retry
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ifarm-datashare-retry
+  labels:
+    app.kubernetes.io/name: ifarm-datashare-retry
+spec:
+  schedule: "*/30 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels: {app.kubernetes.io/name: ifarm-datashare}
+                  topologyKey: kubernetes.io/hostname
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          containers:
+            - name: retry
+              image: ifarm-datashare
+              args: ["retry"]
+              env:
+                - name: IFARM_DATASHARE_CONFIG
+                  value: /etc/ifarm-datashare/config.yaml
+                - name: IFARM_REQUIRE_APPROVAL
+                  value: "false"
+                - name: IFARM_DATASHARE_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: ifarm-datashare-secrets, key: IFARM_DATASHARE_PASSWORD}
+                - name: IFARM_PARTNER_SIGNING_KEY
+                  valueFrom:
+                    secretKeyRef: {name: ifarm-datashare-secrets, key: IFARM_PARTNER_SIGNING_KEY}
+              volumeMounts:
+                - name: config
+                  mountPath: /etc/ifarm-datashare/config.yaml
+                  subPath: config.yaml
+                  readOnly: true
+                - name: kafka-ca
+                  mountPath: /etc/ifarm-datashare/cert
+                  readOnly: true
+                - name: data
+                  mountPath: /data
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+          volumes:
+            - name: config
+              configMap:
+                name: ifarm-datashare-config
+            - name: kafka-ca
+              secret:
+                secretName: ifarm-datashare-kafka-ca
+                optional: true
+            - name: data
+              persistentVolumeClaim:
+                claimName: ifarm-datashare-data

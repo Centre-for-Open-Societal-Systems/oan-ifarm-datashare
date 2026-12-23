@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ifarm-datashare: local secrets and runtime data, never commit
+config.yaml
+data/
+.venv/
+ifarmvenv/
+client.properties
+config.local.yaml
+cert/

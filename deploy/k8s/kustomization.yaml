@@ -1,0 +1,19 @@
+# iFarm datashare consumer. Apply with:  kubectl apply -k deploy/k8s
+# Before applying: create the two Secrets (see secret.example.yaml) and fill in the <...> values in configmap.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: crop            # the namespace the Crop Sown registry runs in
+
+resources:
+  - configmap.yaml
+  - pvc.yaml
+  - deployment.yaml
+  # - cronjob-retry.yaml   # optional: retry held and set-aside events every 30 min (see the file)
+
+# The develop pipeline pushes <account>.dkr.ecr.ap-south-1.amazonaws.com/eoan/cropsown-registry/ifarm-datashare
+# with the tag <version>-develop.<build> (e.g. 1.0.0-develop.323): use the tag of the build to deploy.
+images:
+  - name: ifarm-datashare
+    newName: <aws-account-id>.dkr.ecr.ap-south-1.amazonaws.com/eoan/cropsown-registry/ifarm-datashare
+    newTag: <version>-develop.<build>

@@ -1,0 +1,34 @@
+{
+  "schema": "ifarm.datashare.farm-management.v1",
+  "share_id": "sowing",
+  "share": "Sowing",
+  "moment": "changed",
+  "event_id": "sample-sowing-changed-001-v2",
+  "record_id": "00000000-0000-4000-8000-000000000003",
+  "record_code": "ACT-SAMPLE-SOW-001",
+  "record_version": 2,
+  "occurred_at": "2026-07-10T14:30:00+03:00",
+  "record": {
+    "crop_farmer_lookup": [
+      {
+        "farmer_id": "FR-0000000001",
+        "fayda_fan_id": "1234567890123456"
+      }
+    ],
+    "cs_common_intake_season": [
+      {
+        "crop_year": "2026",
+        "production_season": "SEASON_MEHER"
+      }
+    ],
+    "cs_sowing_details": [
+      {
+        "land_id": "PLT-SAMPLE-0001",
+        "sowing_date": "2026-07-08",
+        "area_sown": 1.4,
+        "fertilizer_type": "Urea",
+        "fertilizer_qty": 0.5
+      }
+    ]
+  }
+}

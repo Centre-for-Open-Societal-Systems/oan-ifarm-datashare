@@ -1,0 +1,36 @@
+{
+  "schema": "ifarm.datashare.farm-management.v1",
+  "share_id": "harvesting",
+  "share": "Harvesting",
+  "moment": "completed",
+  "event_id": "sample-harvest-completed-001-v2",
+  "record_id": "00000000-0000-4000-8000-000000000001",
+  "record_code": "ACT-SAMPLE-HARVEST-001",
+  "record_version": 4,
+  "occurred_at": "2026-11-22T10:15:00+03:00",
+  "record": {
+    "crop_farmer_lookup": [
+      {
+        "farmer_id": "FR-0000000001",
+        "fayda_fan_id": "1234567890123456"
+      }
+    ],
+    "cs_common_intake_season": [
+      {
+        "crop_year": "2026",
+        "production_season": "SEASON_MEHER"
+      }
+    ],
+    "cs_harvest_details": [
+      {
+        "land_id": "PLT-SAMPLE-0001",
+        "region": "ET01",
+        "harvest_date": "2026-11-22",
+        "qty_harvested": 12.5,
+        "cluster_status": [
+          "approved"
+        ]
+      }
+    ]
+  }
+}
