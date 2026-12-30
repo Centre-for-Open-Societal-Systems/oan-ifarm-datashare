@@ -8,7 +8,7 @@ from ifarm_datashare.models import DatashareEvent
 
 ROOT = Path(__file__).resolve().parents[1]
 # cropsown-regsitry's docker/db-seed pin: the kebele table must come from the data its locations come from.
-DB_SEED_DATA_REF = "3a632bb1104badb22472ff78a07fc922e3ac6311"
+DB_SEED_DATA_REF = "7c216d41fb4dae2e38d6a64c3d52fee8a9d9ddd5"
 # Pinned pack (openg2p-data #97) and the one before it, for the kebeles of the tests.
 VALUES = [
     {"level_value_id": "ET01", "level_id": "l1", "parent_level_value_id": "ET"},

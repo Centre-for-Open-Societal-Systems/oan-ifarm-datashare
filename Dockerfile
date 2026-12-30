@@ -6,7 +6,7 @@ ARG PYTHON_IMAGE=python:3.11-slim
 FROM ${PYTHON_IMAGE}
 
 # Same openg2p-data commit as cropsown-regsitry's docker/db-seed, so kebele codes match the registry's locations.
-ARG OPENG2P_DATA_REF=3a632bb1104badb22472ff78a07fc922e3ac6311
+ARG OPENG2P_DATA_REF=7c216d41fb4dae2e38d6a64c3d52fee8a9d9ddd5
 # The pack before the Gen1 geography (openg2p-data #97), whose woreda, zone and region codes iFarm may
 # still send: the kebele table translates those places to Gen1 (ifarm_datashare/locations.py).
 ARG OPENG2P_LEGACY_DATA_REF=6fd66b59b792980e32121587c33252b9d43275d0
@@ -22,8 +22,11 @@ COPY pyproject.toml /app/pyproject.toml
 COPY src/ /app/src/
 RUN pip install "/app[kafka]" \
     && rm -rf /app \
-    && python -m ifarm_datashare.locations --ref "${OPENG2P_DATA_REF}" \
-        --legacy-ref "${OPENG2P_LEGACY_DATA_REF}" /usr/share/ifarm-datashare/kebele_codes.csv \
+    && { for pause in 10 30 stop; do \
+        python -m ifarm_datashare.locations --ref "${OPENG2P_DATA_REF}" --legacy-ref "${OPENG2P_LEGACY_DATA_REF}" /usr/share/ifarm-datashare/kebele_codes.csv && break; status=$?; \
+        [ "$pause" = stop ] && exit "$status"; \
+        echo "place lists: attempt failed, next try in $pause seconds"; sleep "$pause"; \
+    done; } \
     && python -c "import confluent_kafka, ifarm_datashare; print('confluent-kafka', confluent_kafka.version()[0])" \
     && useradd --uid 1000 --create-home --shell /usr/sbin/nologin ifarm \
     && mkdir -p /data /etc/ifarm-datashare \
